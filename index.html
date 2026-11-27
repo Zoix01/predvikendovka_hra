@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Fotobingo Libčice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="img/ucho.webp">
+<style>
+/* Černobílá herní karta: bílý papír, černý inkoust, ucho = splněno */
+:root{color-scheme:light;--bg:#fff;--ink:#000;--mute:#555;--line:#000}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Archivo",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:560px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px 40px}
+header{border-top:8px solid var(--ink);padding-top:12px;margin-bottom:16px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font-size:30px;line-height:1.05;margin:0;font-weight:800;font-stretch:115%}
+h2{font-size:19px;margin:22px 0 8px;font-weight:800}
+.who{color:var(--mute);margin:6px 0 0;font-size:14px}
+.who:empty{display:none}
+
+/* počítadlo uší */
+.ears{display:flex;align-items:center;gap:6px;border:3px solid var(--ink);border-radius:12px;padding:4px 10px 4px 8px;flex:none}
+.ears img{height:34px;width:auto;display:block}
+.ears b{font-size:30px;line-height:1;font-weight:800;font-stretch:115%;font-variant-numeric:tabular-nums}
+.ears.bump{animation:bump .45s ease}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+
+/* mřížka se souřadnicemi */
+.board{display:grid;grid-template-columns:18px repeat(4,minmax(0,1fr));gap:6px;align-items:center;user-select:none;-webkit-user-select:none}
+.ax{font-weight:800;font-size:14px;text-align:center;line-height:1}
+.cell{position:relative;aspect-ratio:3/4;border:0;padding:0;background:none;cursor:pointer;perspective:700px;touch-action:manipulation;font:inherit;color:inherit}
+.cell:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:8px}
+.flip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,1.4,.5,1)}
+.cell.done .flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:8px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.front{background:#000 center/cover no-repeat;border:2px solid var(--ink)}
+.cell.hid .front{background:#000}
+.back{transform:rotateY(180deg);background:#fff;border:3px solid var(--ink);display:grid;place-items:center}
+.back img{position:absolute;inset:11%;width:78%;height:78%;object-fit:contain;display:block}
+.cell:active .flip{scale:.96}
+
+/* úvodní nastavení */
+button.btn{min-height:48px;padding:0 18px;border-radius:10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:700 16px "Archivo",sans-serif;cursor:pointer;touch-action:manipulation}
+button.btn.pri{background:var(--ink);color:var(--bg);margin-top:18px;width:100%}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+.opts button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+label.cap{display:flex;gap:12px;align-items:center;min-height:48px;font-weight:600;cursor:pointer}
+label.cap input{width:26px;height:26px;accent-color:#000}
+input[type=text]{font:16px "Archivo",sans-serif;min-height:48px;padding:0 12px;border:2px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+.err{color:var(--ink);font-weight:700;font-size:14px;min-height:20px;margin:8px 0 0}
+.foot{margin-top:28px;border-top:1px solid #ccc;padding-top:8px}
+.link{background:none;border:0;color:var(--mute);text-decoration:underline;font:14px "Archivo",sans-serif;min-height:44px;cursor:pointer;padding:0}
+
+/* prohlížeč fotky */
+#view{position:fixed;inset:0;background:#000;z-index:10;display:none;flex-direction:column;color:#fff}
+#view.on{display:flex}
+#view .top,#view .bot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px}
+#view .top{padding-top:max(10px,env(safe-area-inset-top))}
+#view .bot{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+#view .ph{flex:1;display:grid;place-items:center;overflow:hidden}
+#view .ph img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+#view .msg{max-width:300px;text-align:center;font-size:18px;line-height:1.4;padding:20px}
+#view .vb{min-width:52px;min-height:52px;border-radius:10px;border:2px solid #fff;background:#000;color:#fff;font:700 20px "Archivo",sans-serif;cursor:pointer}
+#view .tag{font-weight:800;font-size:22px;font-stretch:115%}
+#dlg{position:fixed;inset:0;background:#000b;z-index:20;display:none;place-items:center;padding:16px}
+#dlg.on{display:grid}
+#dlg .box{background:var(--bg);border:3px solid var(--ink);border-radius:14px;padding:18px;max-width:380px;width:100%}
+#dlg .row{display:flex;gap:8px;margin-top:12px}
+#dlg .row .btn{flex:1;margin:0}
+@media (prefers-reduced-motion:reduce){.flip{transition:none}.ears.bump{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>Fotobingo Libčice</h1><p class="who" id="who"></p></div>
+    <div class="ears" id="ears" hidden aria-live="polite"><img src="img/ucho.webp" alt=""><b id="earsN">0</b><span class="sr" style="position:absolute;left:-9999px">uší</span></div>
+  </header>
+  <main id="app"></main>
+  <div class="foot" id="foot" hidden><button class="link" id="reset" type="button">Změnit tým nebo roli</button></div>
+</div>
+
+<div id="view" role="dialog" aria-modal="true" aria-label="Fotka">
+  <div class="top"><span class="tag" id="vtag"></span><button class="vb" id="vclose" type="button" aria-label="Zavřít">✕</button></div>
+  <div class="ph" id="vph"></div>
+  <div class="bot"><button class="vb" id="vprev" type="button" aria-label="Předchozí">‹</button><button class="vb" id="vnext" type="button" aria-label="Další">›</button></div>
+</div>
+
+<script>
+{
+/* ======== NASTAVENÍ HRY — upravuj tady ======== */
+const CONFIG = {
+  teams: ['Tým 1', 'Tým 2', 'Tým 3'],
+  ext: 'svg',                         // přípona fotek v img/ (A1.jpg … D4.jpg)
+  // Políčka po řádcích zleva doprava, shora dolů: A1 B1 C1 D1 / A2 … / D4.
+  // 'out' = vidí jen ti, co nejsou z Libčic; 'all' = vidí všichni. Šachovnice.
+  //     A     B     C     D
+  who: ['out','all','out','all',   // 1
+        'all','out','all','out',   // 2
+        'out','all','out','all',   // 3
+        'all','out','all','out'],  // 4
+  tapDelay: 300                       // ms okno pro dvojklik
+};
+/* =============================================== */
+
+const $ = s => document.querySelector(s);
+const KEY = 'fotobingo-v2';
+const COLS = ['A','B','C','D'];
+const CELLS = CONFIG.who.map((w,i)=>{ const code=COLS[i%4]+(Math.floor(i/4)+1); return {code, who:w, f:'img/'+code+'.'+CONFIG.ext}; });
+let S = load(), cur = -1;
+
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+const ready = () => S.team!==undefined && !!S.role;
+const canSee = c => S.role==='out' || c.who==='all';
+const marks = () => S.marks || (S.marks = {});
+
+function render(){
+  if(!ready()){ renderSetup(); return; }
+  $('#who').textContent = CONFIG.teams[S.team] + ' · ' + (S.role==='out' ? 'nejsem z Libčic' : 'jsem z Libčic');
+  $('#foot').hidden = false;
+  $('#ears').hidden = false;
+  updateEars(false);
+  const m = marks();
+  let html = '<div class="board" id="board"><span></span>' + COLS.map(c=>'<span class="ax">'+c+'</span>').join('');
+  CELLS.forEach((c,i)=>{
+    if(i%4===0) html += '<span class="ax">'+(i/4+1)+'</span>';
+    const see = canSee(c);
+    html += '<button type="button" class="cell'+(see?'':' hid')+(m[c.code]?' done':'')+'" data-i="'+i+'" aria-label="'+c.code+(m[c.code]?', splněno':'')+'">'+
+      '<span class="flip"><span class="face front"'+(see?' style="background-image:url(\''+c.f+'\')"':'')+'></span>'+
+      '<span class="face back"><img src="img/ucho.webp" alt=""></span></span></button>';
+  });
+  $('#app').innerHTML = html + '</div>';
+  bindGrid();
+}
+
+function updateEars(bump){
+  $('#earsN').textContent = Object.keys(marks()).length;
+  if(bump){ const e=$('#ears'); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); }
+}
+
+/* jedno klepnutí = zvětšit fotku, dvojklik = otočit kartičku */
+function bindGrid(){
+  let last = {i:-1, t:0}, timer = null;
+  $('#board').addEventListener('click', e=>{
+    const b = e.target.closest('.cell'); if(!b) return;
+    const i = +b.dataset.i;
+    const now = Date.now();
+    if(last.i===i && now-last.t < CONFIG.tapDelay){
+      clearTimeout(timer); last = {i:-1, t:0};
+      toggle(i, b);
+    } else {
+      last = {i, t:now};
+      clearTimeout(timer);
+      timer = setTimeout(()=>{ last={i:-1,t:0}; openView(i); }, CONFIG.tapDelay);
+    }
+  });
+}
+
+function toggle(i, el){
+  const c = CELLS[i], m = marks();
+  if(m[c.code]) delete m[c.code]; else m[c.code] = Date.now();
+  save();
+  el.classList.toggle('done', !!m[c.code]);
+  el.setAttribute('aria-label', c.code + (m[c.code] ? ', splněno' : ''));
+  updateEars(true);
+  if(navigator.vibrate) try{ navigator.vibrate(30); }catch(e){}
+}
+
+function renderSetup(){
+  $('#who').textContent = '';
+  $('#ears').hidden = true;
+  $('#foot').hidden = true;
+  const d = S.draft || (S.draft = {});
+  const tb = CONFIG.teams.map((t,i)=>'<button type="button" class="btn" data-t="'+i+'" aria-pressed="'+(d.team===i)+'">'+t+'</button>').join('');
+  $('#app').innerHTML =
+    '<h2>Odkud jsi</h2><div class="opts" id="rsel"><button type="button" class="btn" data-r="in" aria-pressed="'+(d.role==='in')+'">Jsem z Libčic</button><button type="button" class="btn" data-r="out" aria-pressed="'+(d.role==='out')+'">Nejsem z Libčic</button></div>'+
+    '<h2>Tvůj tým</h2><div class="opts" id="tsel">'+tb+'</div>'+
+    '<p class="err" id="serr"></p><button type="button" class="btn pri" id="sgo">Začít hrát</button>';
+  $('#rsel').addEventListener('click',e=>{const b=e.target.closest('[data-r]'); if(b){d.role=b.dataset.r; renderSetup();}});
+  $('#tsel').addEventListener('click',e=>{const b=e.target.closest('[data-t]'); if(b){d.team=+b.dataset.t; renderSetup();}});
+  $('#sgo').addEventListener('click',()=>{
+    if(d.team===undefined||!d.role){ $('#serr').textContent='Vyber, odkud jsi, i svůj tým.'; return; }
+    const keep = (S.oldMarks && S.prevTeam===d.team) ? S.oldMarks : {};
+    S = {team:d.team, role:d.role, marks:keep}; save(); render();
+  });
+}
+
+function openView(i){
+  cur = i; const c = CELLS[i], ph = $('#vph');
+  $('#vtag').textContent = c.code;
+  if(!canSee(c)) ph.innerHTML = '<p class="msg">Tuhle fotku vidí jen ti, co nejsou z Libčic. Ať vám ji popíšou.</p>';
+  else { ph.innerHTML=''; const img=new Image(); img.alt='Fotka '+c.code; img.src=c.f; ph.appendChild(img); }
+  $('#view').classList.add('on');
+}
+function closeView(){ $('#view').classList.remove('on'); cur = -1; }
+$('#vclose').addEventListener('click', closeView);
+$('#vprev').addEventListener('click', ()=>openView((cur+15)%16));
+$('#vnext').addEventListener('click', ()=>openView((cur+1)%16));
+document.addEventListener('keydown', e=>{
+  if(!$('#view').classList.contains('on')) return;
+  if(e.key==='Escape') closeView(); if(e.key==='ArrowLeft') $('#vprev').click(); if(e.key==='ArrowRight') $('#vnext').click();
+});
+
+$('#reset').addEventListener('click', ()=>{
+  S = {draft:{team:S.team, role:S.role}, oldMarks:S.marks||{}, prevTeam:S.team}; save(); render(); scrollTo(0,0);
+});
+
+render();
+}
+</script>
+</body>
+</html>
