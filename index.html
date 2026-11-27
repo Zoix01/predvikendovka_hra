@@ -95,14 +95,16 @@ input[type=text]{font:16px "DM Sans",sans-serif;min-height:48px;padding:0 12px;b
 /* ======== NASTAVENÍ HRY — upravuj tady ======== */
 const CONFIG = {
   teams: ['Tým 1', 'Tým 2', 'Tým 3'],
-  ext: 'svg',                         // přípona fotek v img/ (A1.jpg … D4.jpg)
-  // Políčka po řádcích zleva doprava, shora dolů: A1 B1 C1 D1 / A2 … / D4.
-  // 'out' = vidí jen ti, co nejsou z Libčic; 'all' = vidí všichni. Šachovnice.
-  //     A     B     C     D
-  who: ['out','all','out','all',   // 1
-        'all','out','all','out',   // 2
-        'out','all','out','all',   // 3
-        'all','out','all','out'],  // 4
+  ext: 'svg',                         // přípona fotek v img/ (1.jpg … 16.jpg = čísla bodů z mapy)
+  // Který bod z mapy je na kterém políčku. Po řádcích zleva doprava, shora dolů.
+  // Body 1–8 vidí jen přespolní (šachovnice), body 9–16 vidí všichni.
+  // Rozložené tak, aby každá bingo řada vedla přes jiné části Libčic (3,3–3,7 km pěšky).
+  //      A   B   C   D
+  layout: [ 6, 11,  2, 15,   // 1
+           12,  5, 13,  3,   // 2
+            1, 14,  8,  9,   // 3
+           16,  7, 10,  4],  // 4
+  outOnly: n => n <= 8,
   // Výjimky: políčko → jiný soubor/adresa (zkušební fotka, smazat až budou skutečné)
   photos: { A1: 'https://picsum.photos/id/1043/1200/1600' },
   tapDelay: 300                       // ms okno pro dvojklik
@@ -112,7 +114,7 @@ const CONFIG = {
 const $ = s => document.querySelector(s);
 const KEY = 'fotobingo-v2';
 const COLS = ['A','B','C','D'];
-const CELLS = CONFIG.who.map((w,i)=>{ const code=COLS[i%4]+(Math.floor(i/4)+1); return {code, who:w, f:(CONFIG.photos||{})[code] || 'img/'+code+'.'+CONFIG.ext}; });
+const CELLS = CONFIG.layout.map((n,i)=>{ const code=COLS[i%4]+(Math.floor(i/4)+1); return {code, who:CONFIG.outOnly(n)?'out':'all', f:(CONFIG.photos||{})[code] || 'img/'+n+'.'+CONFIG.ext}; });
 let S = load(), cur = -1;
 
 function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
