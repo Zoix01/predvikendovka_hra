@@ -103,6 +103,8 @@ const CONFIG = {
         'all','out','all','out',   // 2
         'out','all','out','all',   // 3
         'all','out','all','out'],  // 4
+  // Výjimky: políčko → jiný soubor/adresa (zkušební fotka, smazat až budou skutečné)
+  photos: { A1: 'https://picsum.photos/id/1043/1200/1600' },
   tapDelay: 300                       // ms okno pro dvojklik
 };
 /* =============================================== */
@@ -110,7 +112,7 @@ const CONFIG = {
 const $ = s => document.querySelector(s);
 const KEY = 'fotobingo-v2';
 const COLS = ['A','B','C','D'];
-const CELLS = CONFIG.who.map((w,i)=>{ const code=COLS[i%4]+(Math.floor(i/4)+1); return {code, who:w, f:'img/'+code+'.'+CONFIG.ext}; });
+const CELLS = CONFIG.who.map((w,i)=>{ const code=COLS[i%4]+(Math.floor(i/4)+1); return {code, who:w, f:(CONFIG.photos||{})[code] || 'img/'+code+'.'+CONFIG.ext}; });
 let S = load(), cur = -1;
 
 function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
