@@ -95,7 +95,7 @@ input[type=text]{font:16px "DM Sans",sans-serif;min-height:48px;padding:0 12px;b
 /* ======== NASTAVENÍ HRY — upravuj tady ======== */
 const CONFIG = {
   teams: ['Tým 1', 'Tým 2', 'Tým 3'],
-  ext: 'svg',                         // přípona fotek v img/ (1.jpg … 16.jpg = čísla bodů z mapy)
+  ext: 'jpg',                       // přípona fotek v img/ (1.jpg … 16.jpg = čísla bodů z mapy)
   // Který bod z mapy je na kterém políčku. Po řádcích zleva doprava, shora dolů.
   // Body 1–8 vidí jen přespolní (šachovnice), body 9–16 vidí všichni.
   // Rozložené tak, aby každá bingo řada vedla přes jiné části Libčic (3,3–3,7 km pěšky).
@@ -105,8 +105,8 @@ const CONFIG = {
             1, 14,  8,  9,   // 3
            16,  7, 10,  4],  // 4
   outOnly: n => n <= 8,
-  // Výjimky: políčko → jiný soubor/adresa (zkušební fotka, smazat až budou skutečné)
-  photos: { A1: 'https://picsum.photos/id/1043/1200/1600' },
+  // Výjimky: políčko → jiný soubor/adresa, např. { A1: 'img/jine.jpg' }
+  photos: {},
   tapDelay: 300                       // ms okno pro dvojklik
 };
 /* =============================================== */
